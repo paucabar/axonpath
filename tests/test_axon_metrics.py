@@ -260,3 +260,23 @@ def test_local_confluence_self_fills_window_returns_nan():
     img = np.ones((64, 64), dtype=np.int32)
     conf = local_confluence(img, own_label=1, centroid=(32, 32), window_size_px=20)
     assert np.isnan(conf)
+
+
+# ---------------------------------------------------------------------------
+# Circularity matches the analytical value for digital ellipses
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("diameter", [30, 60, 120])
+@pytest.mark.parametrize("aspect, expected", [(1.0, 1.0), (1.5, 0.941), (2.5, 0.745), (4.0, 0.536)])
+@pytest.mark.parametrize("angle", [0.0, 0.4, pi / 4])
+def test_circularity_matches_ellipse(diameter, aspect, expected, angle):
+    """`expected` = 4*pi*area/perimeter**2 of the ellipse; `diameter` is its equivalent diameter."""
+    a, b = diameter / 2 * sqrt(aspect), diameter / 2 / sqrt(aspect)
+    size = int(2 * a) + 10
+    y, x = np.mgrid[:size, :size] - (size - 1) / 2
+    u, v = x * np.cos(angle) + y * np.sin(angle), y * np.cos(angle) - x * np.sin(angle)
+    fibre = ((u / a) ** 2 + (v / b) ** 2 <= 1).astype(np.int32)
+
+    circularity = metrics_table(fibre, fibre)["Fibre Circularity"].iloc[0]
+    assert circularity == pytest.approx(expected, rel=0.05)
+    assert circularity <= 1.0

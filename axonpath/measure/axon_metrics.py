@@ -195,9 +195,10 @@ def metrics_table(
             axon_g = np.nan
             axon_count = 0
 
-        perimeter = getattr(region, "perimeter", np.nan)
-        circularity = (4 * pi * area_px / perimeter ** 2) if perimeter and perimeter > 0 else np.nan
-        circularity = min(circularity, 1.0)
+        # Crofton perimeter: region.perimeter overestimates the length of large digital
+        # outlines, giving circularities up to ~9% too low (0.91 for a circle).
+        perimeter = region.perimeter_crofton
+        circularity = min(4 * pi * area_px / perimeter ** 2, 1.0) if perimeter > 0 else np.nan
 
         min_border_px = border_distance(fibre_labels, lbl, region.bbox)
         min_centroid_px = centroid_dist.get(lbl, np.nan)
